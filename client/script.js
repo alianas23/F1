@@ -1,4 +1,4 @@
-const socket = io("http://localhost:3000");
+const socket = io("https://f1-production-91a9.up.railway.app");
 
 let myId = null;
 
