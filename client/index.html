@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>F1 Live</title>
+</head>
+<body>
+
+  <h2>F1 Live Reaction Game</h2>
+
+  <input id="name" placeholder="Your name" />
+  <input id="room" placeholder="Room ID" />
+  <button id="join">Join</button>
+
+  <h3>Players</h3>
+  <ul id="players"></ul>
+
+  <h3>Game State</h3>
+  <div id="state">—</div>
+
+  <button id="startRound" style="display:none;">
+    Start Round
+  </button>
+
+  <br><br>
+
+  <button id="react" disabled>
+    CLICK!
+  </button>
+
+  <h3>Leaderboard</h3>
+  <ol id="leaderboard"></ol>
+
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
