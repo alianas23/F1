@@ -2,34 +2,34 @@
 <html>
 <head>
   <meta charset="UTF-8" />
-  <title>F1 Live</title>
+  <title>F1 Reaction Start</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <h2>F1 Live Reaction Game</h2>
+  <div id="game">
 
-  <input id="name" placeholder="Your name" />
-  <input id="room" placeholder="Room ID" />
-  <button id="join">Join</button>
+    <div class="lights">
+      <div class="light on"></div>
+      <div class="light on"></div>
+      <div class="light on"></div>
+      <div class="light on"></div>
+      <div class="light on"></div>
+    </div>
 
-  <h3>Players</h3>
-  <ul id="players"></ul>
+    <div class="status" id="status">Waiting…</div>
 
-  <h3>Game State</h3>
-  <div id="state">—</div>
+    <div class="controls">
+      <input id="name" placeholder="Your name" />
+      <input id="room" placeholder="Room ID" />
+      <button id="join">Join</button>
+      <button id="startRound" style="display:none;">Start Round</button>
+    </div>
 
-  <button id="startRound" style="display:none;">
-    Start Round
-  </button>
+    <h3>Leaderboard</h3>
+    <ol id="leaderboard"></ol>
 
-  <br><br>
-
-  <button id="react" disabled>
-    CLICK!
-  </button>
-
-  <h3>Leaderboard</h3>
-  <ol id="leaderboard"></ol>
+  </div>
 
   <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
   <script src="script.js"></script>

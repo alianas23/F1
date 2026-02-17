@@ -1,18 +1,23 @@
-const socket = io("f1-production-91a9.up.railway.app");
+const socket = io("f1-production-91a9.up.railway.app"); // <-- real URL
 
 let myId = null;
+let canClick = false;
 let localGoTime = null;
+let lightsOff = 0;
 
 const joinBtn = document.getElementById("join");
-const playersEl = document.getElementById("players");
-const stateEl = document.getElementById("state");
 const startBtn = document.getElementById("startRound");
-const reactBtn = document.getElementById("react");
+const statusEl = document.getElementById("status");
 const leaderboardEl = document.getElementById("leaderboard");
+const lightEls = document.querySelectorAll(".light");
+
+/* ---------- SOCKET ---------- */
 
 socket.on("connect", () => {
   myId = socket.id;
 });
+
+/* ---------- JOIN ---------- */
 
 joinBtn.onclick = () => {
   const name = document.getElementById("name").value;
@@ -24,44 +29,72 @@ startBtn.onclick = () => {
   socket.emit("START_ROUND");
 };
 
-reactBtn.onclick = () => {
+/* ---------- GLOBAL CLICK ---------- */
+
+document.addEventListener("pointerdown", () => {
+  if (!canClick) {
+    statusEl.textContent = "FALSE START";
+    socket.emit("PLAYER_CLICK", { clientClickTime: Infinity });
+    return;
+  }
+
+  canClick = false;
+
   socket.emit("PLAYER_CLICK", {
     clientClickTime: performance.now()
   });
-  reactBtn.disabled = true;
-};
+});
+
+/* ---------- SERVER EVENTS ---------- */
 
 socket.on("PING", (sentAt) => {
   socket.emit("PONG", sentAt);
 });
 
-socket.on("GO", () => {
-  localGoTime = performance.now();
-  socket.emit("GO_ACK", { clientGoTime: localGoTime });
-});
-
-socket.on("ROOM_STATE", ({ players, adminId, state, round }) => {
-  playersEl.innerHTML = "";
-  players.forEach(p => {
-    const li = document.createElement("li");
-    li.textContent =
-      p.name +
-      (p.id === adminId ? " (admin)" : "") +
-      ` — ${p.latency}ms`;
-    playersEl.appendChild(li);
-  });
-
-  stateEl.textContent = `Round ${round} — ${state}`;
-  reactBtn.disabled = state !== "GO";
-
-  if (state === "ARMED") leaderboardEl.innerHTML = "";
+socket.on("ROOM_STATE", ({ players, adminId, state }) => {
+  statusEl.textContent =
+    state === "GO" ? "WAIT…" :
+    state === "FINISHED" ? "RESULTS" :
+    "READY";
 
   if (myId === adminId && (state === "LOBBY" || state === "FINISHED")) {
     startBtn.style.display = "inline-block";
   } else {
     startBtn.style.display = "none";
   }
+
+  if (state === "ARMED") {
+    resetLights();
+    canClick = false;
+  }
 });
+
+/* ---------- GO → LIGHTS OUT ---------- */
+
+socket.on("GO", () => {
+  startLightsOut();
+});
+
+function startLightsOut() {
+  lightsOff = 0;
+  canClick = false;
+  statusEl.textContent = "";
+
+  const interval = setInterval(() => {
+    if (lightsOff < 5) {
+      lightEls[lightsOff].classList.remove("on");
+      lightsOff++;
+    }
+
+    if (lightsOff === 5) {
+      clearInterval(interval);
+      localGoTime = performance.now();
+      canClick = true;
+    }
+  }, 120); // tune if needed
+}
+
+/* ---------- LEADERBOARD ---------- */
 
 socket.on("LEADERBOARD", (players) => {
   leaderboardEl.innerHTML = "";
@@ -71,3 +104,9 @@ socket.on("LEADERBOARD", (players) => {
     leaderboardEl.appendChild(li);
   });
 });
+
+/* ---------- UTIL ---------- */
+
+function resetLights() {
+  lightEls.forEach(l => l.classList.add("on"));
+}
