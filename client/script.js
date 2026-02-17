@@ -1,6 +1,7 @@
-const socket = io("f1-production-91a9.up.railway.app"); // keep prod URL
+const socket = io("f1-production-91a9.up.railway.app");
 
 let myId = null;
+let localGoTime = null;
 
 const joinBtn = document.getElementById("join");
 const playersEl = document.getElementById("players");
@@ -24,7 +25,9 @@ startBtn.onclick = () => {
 };
 
 reactBtn.onclick = () => {
-  socket.emit("PLAYER_CLICK");
+  socket.emit("PLAYER_CLICK", {
+    clientClickTime: performance.now()
+  });
   reactBtn.disabled = true;
 };
 
@@ -32,9 +35,13 @@ socket.on("PING", (sentAt) => {
   socket.emit("PONG", sentAt);
 });
 
+socket.on("GO", () => {
+  localGoTime = performance.now();
+  socket.emit("GO_ACK", { clientGoTime: localGoTime });
+});
+
 socket.on("ROOM_STATE", ({ players, adminId, state, round }) => {
   playersEl.innerHTML = "";
-
   players.forEach(p => {
     const li = document.createElement("li");
     li.textContent =
@@ -47,9 +54,7 @@ socket.on("ROOM_STATE", ({ players, adminId, state, round }) => {
   stateEl.textContent = `Round ${round} — ${state}`;
   reactBtn.disabled = state !== "GO";
 
-  if (state === "ARMED") {
-    leaderboardEl.innerHTML = "";
-  }
+  if (state === "ARMED") leaderboardEl.innerHTML = "";
 
   if (myId === adminId && (state === "LOBBY" || state === "FINISHED")) {
     startBtn.style.display = "inline-block";
