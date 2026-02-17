@@ -1,4 +1,4 @@
-const socket = io("https://YOUR-RAILWAY-URL"); // keep prod URL
+const socket = io("f1-production-91a9.up.railway.app"); // keep prod URL
 
 let myId = null;
 
