@@ -21,7 +21,8 @@ function emitRoomState(roomId) {
     round: room.round,
     players: Array.from(room.players.values()).map(p => ({
       id: p.id,
-      name: p.name
+      name: p.name,
+      latency: Math.round(p.latency) // debug visibility
     }))
   });
 }
@@ -39,7 +40,7 @@ function finishRound(room) {
     .sort((a, b) => a.reactionTime - b.reactionTime)
     .map(p => ({
       name: p.name,
-      reactionTime: p.reactionTime
+      reactionTime: Math.round(p.reactionTime)
     }));
 
   io.to(room.roomId).emit("LEADERBOARD", leaderboard);
@@ -90,10 +91,39 @@ io.on("connection", (socket) => {
       id: socket.id,
       name,
       reacted: false,
-      reactionTime: null
+      reactionTime: null,
+      latency: 0,
+      pings: []
     });
 
     emitRoomState(roomId);
+
+    // start latency measurement (5 pings)
+    for (let i = 0; i < 5; i++) {
+      setTimeout(() => {
+        socket.emit("PING", Date.now());
+      }, i * 200);
+    }
+  });
+
+  socket.on("PONG", (sentAt) => {
+    const now = Date.now();
+    const rtt = now - sentAt;
+
+    const room = [...rooms.values()].find(r => r.players.has(socket.id));
+    if (!room) return;
+
+    const player = room.players.get(socket.id);
+    if (!player) return;
+
+    player.pings.push(rtt);
+    if (player.pings.length > 5) player.pings.shift();
+
+    if (player.pings.length === 5) {
+      const sorted = [...player.pings].sort((a, b) => a - b);
+      const median = sorted[2];
+      player.latency = median / 2;
+    }
   });
 
   socket.on("START_ROUND", () => {
@@ -107,10 +137,7 @@ io.on("connection", (socket) => {
     emitRoomState(room.roomId);
 
     const delay = 1000 + Math.random() * 2000;
-
-    setTimeout(() => {
-      startGoPhase(room);
-    }, delay);
+    setTimeout(() => startGoPhase(room), delay);
   });
 
   socket.on("PLAYER_CLICK", () => {
@@ -128,12 +155,14 @@ io.on("connection", (socket) => {
     if (player.reacted) return;
 
     player.reacted = true;
-    player.reactionTime = Date.now() - room.goTime;
+
+    const raw = Date.now() - room.goTime;
+    const corrected = Math.max(0, raw - player.latency);
+
+    player.reactionTime = corrected;
 
     const allDone = [...room.players.values()].every(p => p.reacted);
-    if (allDone) {
-      finishRound(room);
-    }
+    if (allDone) finishRound(room);
   });
 
   socket.on("disconnect", () => {

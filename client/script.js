@@ -1,4 +1,4 @@
-const socket = io("https://f1-production-91a9.up.railway.app");
+const socket = io("https://YOUR-RAILWAY-URL"); // keep prod URL
 
 let myId = null;
 
@@ -28,19 +28,25 @@ reactBtn.onclick = () => {
   reactBtn.disabled = true;
 };
 
+socket.on("PING", (sentAt) => {
+  socket.emit("PONG", sentAt);
+});
+
 socket.on("ROOM_STATE", ({ players, adminId, state, round }) => {
   playersEl.innerHTML = "";
+
   players.forEach(p => {
     const li = document.createElement("li");
-    li.textContent = p.name + (p.id === adminId ? " (admin)" : "");
+    li.textContent =
+      p.name +
+      (p.id === adminId ? " (admin)" : "") +
+      ` — ${p.latency}ms`;
     playersEl.appendChild(li);
   });
 
   stateEl.textContent = `Round ${round} — ${state}`;
-
   reactBtn.disabled = state !== "GO";
 
-  // ✅ Clear leaderboard ONLY when a new round is armed
   if (state === "ARMED") {
     leaderboardEl.innerHTML = "";
   }
@@ -51,7 +57,6 @@ socket.on("ROOM_STATE", ({ players, adminId, state, round }) => {
     startBtn.style.display = "none";
   }
 });
-
 
 socket.on("LEADERBOARD", (players) => {
   leaderboardEl.innerHTML = "";
